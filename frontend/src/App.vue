@@ -10,23 +10,42 @@ const content = ref('')
 //에러 메시지
 const message = ref('')
 
+// 로그인
+const loginId = ref('')
+const pwd = ref('')
 // 여기서 stringify는 자바스크립트 객체를 JSON문자열로 바꿔줌
 
 // 로그인
+// test1, tmpmember
 async function login() {
   const res = await fetch('http://localhost:8080/auth/login', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({loginId : 'test1', pwd : 'tmpmember'})
+    body: JSON.stringify({ loginId : loginId.value, pwd : pwd.value })
   })
-  const data = await res.json()
+
+  const n = res.status
+  if(n === 401){
+    message.value = '아이디, 비밀번호가 맞지 않습니다.'
+    return
+  }else if(n >= 500){
+    message.value = '잠시후 다시 시도해주세요.'
+    return
+  }else if(!res.ok){
+    message.value = '입력을 확인해주세요.'
+    return
+  }
+  // 메시지 비워주기
+  message.value = ''
+
+  const data = await res.json() // 만약 에러나면 여기서 멈추기 때문에 if를 위로 올리기
   token.value = data.accessToken
   console.log(data)
 }
 
 // 게시물 목록 가져옴
 // 이때 get method는 생략 가능 
-const posts = ref([]);
+const posts = ref([]); // 이건 목록 배열이라서 []
   async function loadPosts() {
     const res = await fetch('http://localhost:8080/posts')
     const data = await res.json()
@@ -106,6 +125,9 @@ const posts = ref([]);
 <template>
   <p>{{ message }}</p>
 
+  <input v-model="loginId">
+  <br>
+  <input v-model="pwd" type="password">
   <button @click="login">login</button>
   <p>로그인 토큰 : {{ token }}</p>
 
