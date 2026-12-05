@@ -200,3 +200,4 @@ JOIN member t ON t.id = 15
 SET m.pwd = t.pwd
 WHERE m.id IN (8,10);
 
+SELECT * FROM post order by id

@@ -47,4 +47,6 @@ public class PostPermissionTest {
                 post.imageName());
         assertEquals("롤백확인", result.title());
     }
+
+
 }

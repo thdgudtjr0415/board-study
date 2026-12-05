@@ -1,5 +1,7 @@
 package com.study.board.post;
 
+import com.study.board.auth.JwtTokenProvider;
+import com.study.board.post.dto.PostResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +25,10 @@ public class PostApiTest {
 
     @Autowired
     MockMvc mockMvc;
+    @Autowired
+    PostService postService;
+    @Autowired
+    JwtTokenProvider jwtTokenProvider;
 
 //    @Test
 //    void 토큰_없이_삭제하면_401() throws Exception{
@@ -34,4 +40,14 @@ public class PostApiTest {
         mockMvc.perform(delete("/posts/999999")) // 가짜로 DELETE /posts/999999 는 없는 번호를 일부로 둠
                 .andExpect(status().isUnauthorized());     // 돌아온 상태 코드 401, 인증 안됨을 봄
     }
+
+    @Test
+    void 남의_글을_삭제하면_403() throws Exception{
+        PostResponse post = postService.findAllWithAuthor().get(0); // 첫번째 글
+        String token = jwtTokenProvider.createToken(-1L); // -1에 해당하는 token 만들기
+        mockMvc.perform(delete("/posts/{id}",post.id()) // perform 쓸때 안에 인자 쓰는건 , 쉼표로 쓰기
+                .header("Authorization", "Bearer " + token)) // Bearer는 공백 뛰고 token 합치기
+                .andExpect(status().isForbidden()); // forbidden 남의글 쓸때 뜨는 오류
+    }
+
 }
