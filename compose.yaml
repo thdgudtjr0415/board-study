@@ -1,0 +1,8 @@
+services:
+  backend:                          # 컨테이너 이름
+    build: ./backend                # 이 폴더의 Dockerfile로 이미지를 만듦
+    ports:
+      - "8080:8080"                      # 내 PC 포트:컨테이너 포트
+    env_file: ./backend/pwd.env     # 비밀번호 파일
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mariadb://host.docker.internal:3306/board_study
