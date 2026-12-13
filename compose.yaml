@@ -1,6 +1,7 @@
 services:
   backend:                          # 컨테이너 이름
     build: ./backend                # 이 폴더의 Dockerfile로 이미지를 만듦
+    restart: unless-stopped
     depends_on:                       # 먼저 켜져 있어야 하는 컨테이너
       db:                             # db 서비스를
         condition: service_healthy    # healthcheck를 통과할 때까지 기다림
@@ -12,6 +13,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mariadb://db:3306/board_study
   db:               # 이 부분은 DBeaver 나 db 프로그램에서 SELECT VERSION(); 해서 정보 확인하기
     image: mariadb:11.8              # 도커에 올릴 db 이미지에 대한 버전
+    restart: unless-stopped          # 컨테이너가 꺼졌을때(restart), unless-stopped : 내가 끈것이 아니면 다시 켜짐, 즉 에러로 죽으면 살림
     env_file: ./backend/pwd.env      # 비번 모여있는 파일 찾기
     environment:
       MARIADB_DATABASE: board_study
