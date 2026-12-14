@@ -266,81 +266,110 @@ async function deletePost(id){
 </script>
 
 <template>
-  <h1>게시판</h1>
-  <p>{{ message }}</p>
+  <main class="board">
+    <header class="top">
+      <h1>게시판</h1>
+      <div class="login">
+        <input v-model="loginId" placeholder="아이디">
+        <input v-model="pwd" type="password" placeholder="비밀번호">
+        <button @click="login">로그인</button>
+        <span class="status" :class="{ on: token }">{{ token ? '로그인됨' : '로그인 전' }}</span>
+      </div>
+    </header>
 
-  <input v-model="loginId">
-  <br>
-  <input v-model="pwd" type="password">
-  <button @click="login">login</button>
-  <p>로그인 토큰 : {{ token }}</p>
+    <p v-if="message" class="message">{{ message }}</p>
 
-  <div class="post-form">
-      <span>제목</span>
-      <input v-model="title">
-      <span>내용</span>
-      <textarea v-model="content" rows="5"></textarea>
-      <span>이미지</span>
-      <input type="file" accept=".jpg,.jpeg,.png" @change="uploadImage">
-  </div>
+    <div class="post-form">
+      <label>
+        <span>제목</span>
+        <input v-model="title">
+      </label>
+      <label>
+        <span>내용</span>
+        <textarea v-model="content" rows="5"></textarea>
+      </label>
+      <label>
+        <span>이미지</span>
+        <input type="file" accept=".jpg,.jpeg,.png" @change="uploadImage">
+      </label>
+      <div class="actions">
+        <button class="primary" @click="createPost">게시글 생성</button>
+        <button @click="updatePost">게시글 수정</button>
+      </div>
+    </div>
 
-  <button @click="createPost">게시글 생성</button>
-  <button @click="updatePost">게시글 수정</button>
-  <br>
-  <br>
-  <button @click="loadPosts">loadPosts</button>
-  <br>
-  <p>현재 페이지 : {{ page }}</p>
-  <ul>
-    <li v-for="post in posts">
-      {{ post.title }}
-      <button @click="loadPost(post.id)">보기</button>
-      <button @click="editPost(post)">수정</button>
-      <button @click="deletePost(post.id)">삭제</button>
-    </li>
-  </ul>
-  <button @click="prevPage" :disabled="page <= 1">이전</button>
-  <button @click="nextPage" :disabled="totalPages <= page">다음</button>
-  <div v-if="selectedPost">
-    <h2>{{ selectedPost.title }}</h2>
-    <p>작성자 : {{ selectedPost.authorName }}</p>
-    <p>조회수 : {{ selectedPost.viewCount }}</p>
-    <p>내용 : {{ selectedPost.content }}</p>
-    <img v-if="selectedPost.imageName" :src="`http://localhost:8080/images/${selectedPost.imageName}`">
-  </div>
+    <section class="card">
+      <div class="list-head">
+        <h2>글 목록</h2>
+        <button @click="loadPosts">목록 불러오기</button>
+      </div>
+      <ul>
+        <li v-for="post in posts">
+          <span class="post-title">{{ post.title }}</span>
+          <button @click="loadPost(post.id)">보기</button>
+          <button @click="editPost(post)">수정</button>
+          <button class="danger" @click="deletePost(post.id)">삭제</button>
+        </li>
+      </ul>
+      <div class="pager">
+        <button @click="prevPage" :disabled="page <= 1">이전</button>
+        <span>{{ page }} 페이지</span>
+        <button @click="nextPage" :disabled="totalPages <= page">다음</button>
+      </div>
+    </section>
 
+    <article v-if="selectedPost" class="card">
+      <h2>{{ selectedPost.title }}</h2>
+      <p class="meta">작성자 {{ selectedPost.authorName }} · 조회수 {{ selectedPost.viewCount }}</p>
+      <p class="body">{{ selectedPost.content }}</p>
+      <img v-if="selectedPost.imageName" :src="`http://localhost:8080/images/${selectedPost.imageName}`">
+    </article>
+  </main>
 </template>
 
+<style>
+body {
+  margin: 0;
+  background: #f4f5f7;
+  color: #1f2328;
+  font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+}
+</style>
+
 <style scoped>
-/* 글 작성 입력 영역: 세로로 쌓기 */
-.post-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 480px;
-  margin: 16px 0;
-  padding: 16px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-}
+.board { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
 
-/* 한 줄 = 이름 칸 + 입력칸 */
-.post-form label {
-  display: grid;
-  grid-template-columns: 60px 1fr;
-  align-items: start;
-  gap: 8px;
-}
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 18px; margin: 0; }
+.login { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.login input { width: 130px; }
+.status { font-size: 13px; color: #6b7280; }
+.status.on { color: #15803d; font-weight: 600; }
 
-.post-form input,
-.post-form textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 6px 8px;
-  font: inherit;
-}
+input, textarea { font: inherit; padding: 6px 10px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+button { font: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+button:hover:not(:disabled) { background: #eef1f4; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.primary:hover { background: #1d4ed8; }
+button.danger { color: #b91c1c; }
 
-.post-form textarea {
-  resize: vertical;
-}
+.message { padding: 10px 14px; border-radius: 6px; background: #fff7e6; border: 1px solid #f5d48a; }
+
+.post-form, .card { margin-top: 16px; padding: 20px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
+.post-form { display: flex; flex-direction: column; gap: 12px; }
+.post-form label { display: grid; grid-template-columns: 60px 1fr; align-items: start; gap: 8px; }
+.post-form textarea { resize: vertical; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.list-head { display: flex; justify-content: space-between; align-items: center; }
+ul { list-style: none; margin: 12px 0; padding: 0; }
+li { display: flex; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid #eef0f2; }
+.post-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 14px; }
+
+.meta { font-size: 13px; color: #6b7280; }
+.body { white-space: pre-wrap; }
+img { max-width: 100%; border-radius: 8px; }
 </style>

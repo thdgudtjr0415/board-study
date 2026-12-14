@@ -129,6 +129,8 @@ npm run dev
 
 `http://localhost:5173`을 엽니다.
 
+화면의 CSS와 배치는 AI(Claude)의 도움을 받아 작성했습니다.
+
 ## 테스트
 
 로컬 MariaDB(`localhost:3306`의 `board_study`)와 `backend/pwd.env`가 필요합니다. 일부 테스트는 글이 1개 이상 있어야 합니다.
