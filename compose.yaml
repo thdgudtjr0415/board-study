@@ -20,9 +20,12 @@ services:
       MARIADB_USER: board_user
     volumes:                # 내 pc 파일을 도커 컨테이너에 연결하는 것이 volumes
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - db-data:/var/lib/mysql
     healthcheck:            # DB가 접속 받을 준비가 됐는지 검사 (켜진 것 != 준비된 것)
       # CMD: 뒤의 명령을 컨테이너 안에서 실행 / healthcheck.sh: MariaDB 이미지에 들어 있는 검사 도구
       # --connect: 접속을 받는지 / --innodb_initialized: 저장 엔진(InnoDB) 준비가 끝났는지
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s          # 5초마다 검사
       retries: 10           # 10번 연속 실패하면 비정상(unhealthy)으로 판단
+volumes:
+  db-data:          # 컨테이너를 지워도 남는 DB 보관함

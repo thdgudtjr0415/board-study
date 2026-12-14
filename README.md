@@ -1,48 +1,147 @@
 # board-study
 
 스터디 Q&A 게시판을 설계부터 직접 만들며 배우는 학습 프로젝트입니다.
-질문이 카카오톡에 묻히는 문제를 풀기 위해, 질문과 답변을 모아 검색할 수 있는 게시판을 목표로 합니다.
+질문이 카카오톡에 묻히는 문제를 풀기 위해, 질문과 답변을 모아 두는 게시판을 만듭니다.
+
+## 기술
+
+| 구분 | 사용한 것 |
+|---|---|
+| 백엔드 | Java 17, Spring Boot 4.0.8, Spring Security, JWT |
+| 데이터 | MariaDB 11.8, MyBatis(읽기), Spring Data JPA(쓰기) |
+| 화면 | Vue 3, Vite |
+| 실행 환경 | Docker, Docker Compose (백엔드 + DB) |
+
+## 구현한 기능
+
+| 기능 | 내용 | 화면 |
+|---|---|---|
+| 회원 가입, 로그인 | 비밀번호는 BCrypt 해시로 저장, 로그인하면 JWT 발급(1시간) | 로그인만 |
+| 게시글 | 작성, 목록(페이지 나누기), 조회, 수정, 삭제. 수정과 삭제는 작성자만 | 있음 |
+| 조회수 | 작성자 본인의 조회는 세지 않음 | |
+| 이미지 업로드 | jpg, png, 5MB까지. 저장 이름은 UUID로 바꿈 | 있음 |
+| 댓글 | 작성, 조회, 수정, 삭제. 수정과 삭제는 작성자만 | API만 |
+| 알림 | 내 글에 다른 사람이 댓글을 달면 생성, SSE로 실시간 전달, 읽음 처리 | API만 |
+| 장소 검색 | 카카오 API를 호출해 필요한 값만 돌려줌 | API만 |
+
+## API
+
+"로그인"이 필요한 요청은 `Authorization: Bearer <토큰>` 헤더를 보냅니다.
+
+| 요청 | 기능 | 로그인 |
+|---|---|---|
+| `POST /members` | 회원 가입 | |
+| `POST /auth/login` | 로그인 | |
+| `GET /posts?page=&size=` | 글 목록 | |
+| `GET /posts/{id}` | 글 조회 | |
+| `POST /posts` | 글 작성 | 필요 |
+| `PUT /posts/{id}`, `DELETE /posts/{id}` | 글 수정, 삭제 | 필요 |
+| `POST /images` | 이미지 업로드 | 필요 |
+| `GET /images/{fileName}` | 이미지 보기 | |
+| `GET /posts/{postId}/comments` | 댓글 목록 | |
+| `POST /posts/{postId}/comments` | 댓글 작성 | 필요 |
+| `PUT /comments/{id}`, `DELETE /comments/{id}` | 댓글 수정, 삭제 | 필요 |
+| `GET /notifications`, `GET /notifications/unread-count` | 알림 목록, 안 읽은 개수 | 필요 |
+| `PUT /notifications/{id}/read` | 알림 읽음 처리 | 필요 |
+| `GET /notifications/stream` | 실시간 알림 (SSE) | 필요 |
+| `GET /places?query=` | 장소 검색 | 필요 |
 
 ## 구조
 
-| 폴더 | 내용 | 상태 |
+```
+Vue (5173)  ->  Controller  ->  Service  ->  MyBatis Mapper (읽기)  ->  MariaDB
+                (HTTP)          (업무 규칙)    JPA Repository (쓰기)
+```
+
+| 폴더 | 내용 |
+|---|---|
+| `backend/` | API 서버. 기능별 패키지(`auth`, `member`, `post`, `comment`, `notification`, `image`, `place`) |
+| `db/schema.sql` | 테이블 정의 (`member`, `post`, `comment`, `notification`) |
+| `db/experiments.sql` | 인덱스, 페이지네이션 실험 기록 |
+| `frontend/` | Vue 화면 |
+| `compose.yaml` | 백엔드와 DB를 함께 실행하는 설정 |
+
+## 고민한 것
+
+- **인증과 권한 구분**: 토큰이 없으면 Security 단계에서 401, 토큰은 있지만 남의 글이면 Service에서 403으로 응답합니다.
+- **조회수 동시성**: `view_count = view_count + 1`을 DB에서 한 번에 처리합니다. 100개 스레드가 동시에 조회해도 100이 늘어나는지 테스트합니다.
+- **업로드 검증**: 확장자와 Content-Type을 확인하고, 이미지를 읽을 때는 서버가 만든 이름 형식만 허용해 경로 조작(`../`)을 막습니다.
+- **알림 실패 분리**: 알림 저장에 실패해도 댓글 작성은 성공하도록 예외를 잡아 로그로 남깁니다.
+- **페이지네이션 실험**: 글 10만 개로 측정하니 마지막 페이지에서 OFFSET 방식은 0.171초, 키셋 방식은 0.001초였습니다. 현재 앱은 페이지 번호 이동을 위해 OFFSET 방식을 씁니다.
+- **실행 순서**: DB가 준비되기 전에 백엔드가 켜져 종료되는 문제를 겪고, `healthcheck`와 `depends_on`으로 해결했습니다.
+
+## 운영 연습
+
+내 PC의 Docker 환경에서 장애 상황을 직접 만들고 복구했습니다.
+
+| 상황 | 확인한 것 | 대응 |
 |---|---|---|
-| `backend/` | Spring Boot 4.0.8 (Java 17) API | 메모리 저장소 버전 완성 |
-| `db/` | 테이블을 만드는 SQL (MariaDB) | 작성 예정 |
-| `frontend/` | 화면 | 예정 |
+| DB를 끔 | 글 목록이 500, 로그에 `UnknownHostException: db` | `docker compose start db`. 백엔드는 다시 켜지 않아도 정상 |
+| 백엔드 프로세스 종료 | `restart: unless-stopped`로 자동 재시작 | 설정으로 해결 |
+| 컨테이너를 지우고 다시 만듦 | `db-data` volume에 저장한 글이 남음 | 설정으로 해결 |
+| 글 삭제 | 목록이 빈 것 | `mariadb-dump`로 떠 둔 파일로 복구 |
 
-## 백엔드 API (메모리 버전)
+백업과 복구 (Git Bash, `board-study` 폴더에서 실행). 백업 파일에는 회원 정보가 있어 저장소 바깥에 둡니다.
 
-| 기능 | 요청 | 성공 | 실패 |
-|---|---|---|---|
-| 작성 | `POST /posts` | 201 | 400 |
-| 목록 | `GET /posts` | 200 | |
-| 조회 | `GET /posts/{id}` | 200 | 404 |
-| 수정 | `PUT /posts/{id}` | 200 | 404, 400 |
-| 삭제 | `DELETE /posts/{id}` | 204 | 404 |
-
-## 백엔드 구조
-
-```
-Controller  ->  Service  ->  Repository (interface)  <-  MemoryPostRepository
-(HTTP)         (업무 순서)     (저장하고 꺼냄)              (지금은 ArrayList, 이후 DB)
+```bash
+# 백업
+docker compose exec -T db sh -c 'mariadb-dump --default-character-set=utf8mb4 -uboard_user -p"$MARIADB_PASSWORD" board_study' > ../backup.sql
+# 복구
+docker compose exec -T db sh -c 'mariadb --default-character-set=utf8mb4 -uboard_user -p"$MARIADB_PASSWORD" board_study' < ../backup.sql
 ```
 
-- `Post`: 제목과 내용이 비어 있으면 만들 수 없는 도메인 객체
-- `dto/`: 요청과 응답을 담는 record (`PostCreateRequest`, `PostUpdateRequest`, `PostResponse`)
-- `PostExceptionHandler`: 없는 글은 404, 규칙 위반은 400으로 응답
+## 실행 (Docker)
+
+Java 17, Docker가 필요합니다.
+
+1. `backend/pwd.env` 파일을 만들고 값을 채웁니다. 이 파일은 git에 올리지 않습니다.
+
+```properties
+DB_PASSWORD=
+MARIADB_PASSWORD=        # DB_PASSWORD와 같은 값
+MARIADB_ROOT_PASSWORD=
+JWT_SECRET=              # Base64로 인코딩한 32바이트 이상의 값
+KAKAO_REST_KEY=          # 카카오 REST API 키
+```
+
+2. jar를 만들고 컨테이너를 켭니다.
+
+```bash
+cd backend
+./gradlew bootJar
+cd ..
+docker compose up -d --build
+```
+
+3. `http://localhost:8080/posts`를 열어 확인합니다. 처음에는 글이 없는 빈 DB입니다.
+
+DB의 글은 `db-data` volume에 남습니다(`docker compose down -v`는 volume까지 지웁니다). 업로드한 이미지는 백엔드 컨테이너를 다시 만들면 사라집니다.
+
+## 화면 실행
+
+Node.js 22.18 이상 또는 24.12 이상이 필요합니다. 백엔드를 켠 상태에서 실행합니다.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+`http://localhost:5173`을 엽니다.
+
+## 테스트
+
+로컬 MariaDB(`localhost:3306`의 `board_study`)와 `backend/pwd.env`가 필요합니다. 일부 테스트는 글이 1개 이상 있어야 합니다.
+
+```bash
+cd backend
+./gradlew test
+```
+
+JWT 발급과 검증, 비밀번호 해시, 401/403 응답, 글 수정 권한, 조회수 동시성을 확인합니다.
 
 ## 앞으로
 
-- DB 연결: MariaDB, MyBatis(읽기), JPA(쓰기), 트랜잭션
-- 회원, 로그인(Spring Security, JWT), 댓글
-- 화면
-
-## 실행
-
-```
-cd backend
-./gradlew bootRun
-```
-
-DB를 연결한 뒤에는 접속 정보를 환경변수로 넣어야 합니다. 비밀번호는 저장소에 올리지 않습니다.
+- 댓글과 알림 화면
+- 검색
+- 업로드 이미지 보관 설정
